@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Terminal | မွေးနေ့ဆုတောင်း</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pyidaungsu:wght@400;700&display=swap');
+
+        body {
+            margin: 0; background: #000; overflow: hidden;
+            font-family: 'Pyidaungsu', sans-serif;
+            display: flex; justify-content: center; align-items: center; height: 100vh;
+        }
+
+        #matrix-canvas { position: absolute; top: 0; left: 0; z-index: 1; opacity: 0.3; }
+
+        .terminal {
+            position: relative; z-index: 10;
+            width: 90%; max-width: 650px;
+            background: rgba(5, 5, 5, 0.95);
+            border: 2px solid #00ff41;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.2);
+            padding: 25px; border-radius: 8px;
+        }
+
+        #output {
+            color: #00ff41; font-size: 1.2rem; line-height: 1.8;
+            min-height: 200px; white-space: pre-wrap;
+        }
+
+        .cursor {
+            display: inline-block; width: 10px; height: 20px;
+            background: #00ff41; animation: blink 0.8s infinite;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        .start-btn {
+            padding: 15px 30px; background: #00ff41; color: #000;
+            border: none; font-weight: bold; cursor: pointer;
+            border-radius: 5px; font-family: 'Pyidaungsu';
+        }
+
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 100;
+            display: flex; justify-content: center; align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="overlay" id="overlay">
+    <button class="start-btn" onclick="startSystem()">စနစ်ကို စတင်အသုံးပြုမည်</button>
+</div>
+
+<canvas id="matrix-canvas"></canvas>
+
+<div class="terminal">
+    <div id="output"></div><span class="cursor"></span>
+</div>
+
+<script>
+    // Audio Context for Keyboard Sound
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playClickSound() {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.05);
+    }
+
+    const text = `>> စနစ်အတွင်းသို့ ချိတ်ဆက်နေသည်...
+>> အချက်အလက်များကို စစ်ဆေးနေသည်... အောင်မြင်သည်။
+
+🌟 မွေးနေ့ဆုတောင်းစကားလွှာ -
+သင်၏ ဘဝခရီးလမ်းတွင် အနှောင့်အယှက် ကင်းဝေးပြီး၊ 
+လိုအင်ဆန္ဒများအားလုံး ချက်ချင်း ပြည့်ဝပါစေ။
+
+🚀 အောင်မြင်မှု အသစ်များကို အဆက်မပြတ် တည်ဆောက်နိုင်ပြီး 
+ပျော်ရွှင်မှုများ ထာဝရ တည်မြဲပါစေ။
+
+အခြေအနေ - ပြီးပြည့်စုံသည်။`;
+
+    let i = 0;
+    function typeWriter() {
+        if (i < text.length) {
+            document.getElementById("output").innerHTML += text.charAt(i);
+            playClickSound();
+            i++;
+            let speed = text.charAt(i) === '\n' ? 500 : 50; 
+            setTimeout(typeWriter, speed);
+        }
+    }
+
+    function startSystem() {
+        document.getElementById('overlay').style.display = 'none';
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        typeWriter();
+        initMatrix();
+    }
+
+    // Matrix Background
+    const canvas = document.getElementById('matrix-canvas');
+    const ctx = canvas.getContext('2d');
+    function initMatrix() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const chars = "ကခဂဃငစဆဇဈညတထဒဓနပဖဗဘမယရလဝသဟဠအ".split("");
+        const fontSize = 16;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function draw() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#00ff41";
+            ctx.font = fontSize + "px Pyidaungsu";
+            drops.forEach((y, x) => {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, x * fontSize, y * fontSize);
+                if (y * fontSize > canvas.height && Math.random() > 0.975) drops[x] = 0;
+                drops[x]++;
+            });
+        }
+        setInterval(draw, 35);
+    }
+</script>
+
+</body>
+</html>
